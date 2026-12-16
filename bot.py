@@ -1,56 +1,24 @@
-import os
-import pandas as pd
 import requests
 
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
-CHAT_ID = os.getenv("CHAT_ID", "5227445877")
-API_KEY = os.getenv("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
+# تۆکن و Chat IDـی تلیگرامی خۆت لێرە دابنێ
+TELEGRAM_TOKEN = "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0"
+CHAT_ID = "5227445877"
 
-SYMBOL = "XAU/USD"
-INTERVAL = "1min"
 
-def send_telegram(msg):
-    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    requests.post(url, json={"chat_id": CHAT_ID, "text": msg}, timeout=15)
+def main():
+  url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+  payload = {
+      "chat_id": CHAT_ID,
+      "text": (
+          "🟡 <b>تاقیکردنەوەی سەرکەوتوو - XAU/USD</b>\nپەیوەندیی بۆتی زێڕ لە"
+          " GitHub Actions بۆ تلیگرام بە ڕێکی کار دەکات."
+      ),
+      "parse_mode": "HTML",
+  }
+  res = requests.post(url, json=payload, timeout=20)
+  print("دۆخی تلیگرام:", res.status_code)
+  print("وەڵامی تلیگرام:", res.text)
 
-def get_candles():
-    url = (
-        f"https://api.twelvedata.com/time_series"
-        f"?symbol={SYMBOL}&interval={INTERVAL}&outputsize=60&apikey={API_KEY}"
-    )
-    res = requests.get(url, timeout=15).json()
-    if "values" not in res:
-        print("وەڵامی API:", res)
-        return None
-    df = pd.DataFrame(res["values"])
-    df["close"] = df["close"].astype(float)
-    df = df.iloc[::-1].reset_index(drop=True)
-    return df
 
-df = get_candles()
-if df is not None and len(df) >= 25:
-    df["ema9"] = df["close"].ewm(span=9, adjust=False).mean()
-    df["ema21"] = df["close"].ewm(span=21, adjust=False).mean()
-
-    prev_9, prev_21 = df["ema9"].iloc[-3], df["ema21"].iloc[-3]
-    curr_9, curr_21 = df["ema9"].iloc[-2], df["ema21"].iloc[-2]
-    price = df["close"].iloc[-2]
-
-    if prev_9 <= prev_21 and curr_9 > curr_21:
-        send_telegram(
-            f"🟢 سیگناڵی BUY (1m)\n"
-            f"جووت: {SYMBOL}\n"
-            f"نرخ: {price}\n"
-            f"بڕۆکەر: JustMarkets"
-        )
-        print("سیگناڵی BUY نێردرا.")
-    elif prev_9 >= prev_21 and curr_9 < curr_21:
-        send_telegram(
-            f"🔴 سیگناڵی SELL (1m)\n"
-            f"جووت: {SYMBOL}\n"
-            f"نرخ: {price}\n"
-            f"بڕۆکەر: JustMarkets"
-        )
-        print("سیگناڵی SELL نێردرا.")
-    else:
-        print("هیچ یەکتربڕینێکی نوێ لە تایم فرێمی 5min نییە.")
+if __name__ == "__main__":
+  main()
