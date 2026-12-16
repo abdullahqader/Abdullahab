@@ -6,7 +6,7 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJgh
 CHAT_ID = os.getenv("CHAT_ID", "5227445877")
 API_KEY = os.getenv("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
 
-SYMBOL = "EUR/USD"
+SYMBOL = "XAU/USD"
 INTERVAL = "5min"
 
 def send_telegram(msg):
