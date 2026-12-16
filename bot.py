@@ -7,7 +7,7 @@ CHAT_ID = os.getenv("CHAT_ID", "5227445877")
 API_KEY = os.getenv("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
 
 SYMBOL = "XAU/USD"
-INTERVAL = "1min"
+INTERVAL = "5min"
 
 def send_telegram(msg):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
@@ -38,7 +38,7 @@ if df is not None and len(df) >= 25:
 
     if prev_9 <= prev_21 and curr_9 > curr_21:
         send_telegram(
-            f"🟢 سیگناڵی BUY (1m)\n"
+            f"🟢 سیگناڵی BUY (5m)\n"
             f"جووت: {SYMBOL}\n"
             f"نرخ: {price}\n"
             f"بڕۆکەر: JustMarkets"
@@ -46,11 +46,11 @@ if df is not None and len(df) >= 25:
         print("سیگناڵی BUY نێردرا.")
     elif prev_9 >= prev_21 and curr_9 < curr_21:
         send_telegram(
-            f"🔴 سیگناڵی SELL (1m)\n"
+            f"🔴 سیگناڵی SELL (5m)\n"
             f"جووت: {SYMBOL}\n"
             f"نرخ: {price}\n"
             f"بڕۆکەر: JustMarkets"
         )
         print("سیگناڵی SELL نێردرا.")
     else:
-        print("هیچ یەکتربڕینێکی نوێ لە تایم فرێمی 1min نییە.")
+        print("هیچ یەکتربڕینێکی نوێ لە تایم فرێمی 5min نییە.")
