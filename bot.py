@@ -1,10 +1,11 @@
+
 import os
 import requests
 import pandas as pd
 
-TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
-CHAT_ID = os.environ.get("CHAT_ID", "5227445877")
+TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "YOUR_TWELVE_DATA_API_KEY")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "YOUR_TELEGRAM_BOT_TOKEN")
+CHAT_ID = os.environ.get("CHAT_ID", "YOUR_TELEGRAM_CHAT_ID")
 
 SYMBOL = "XAU/USD"
 INTERVAL = "5min"
@@ -18,7 +19,7 @@ def send_telegram(message: str) -> None:
         "parse_mode": "HTML",
     }
     resp = requests.post(url, json=payload, timeout=15)
-    print(":", resp.status_code, resp.text)
+    print("دۆخی تلیگرام:", resp.status_code, resp.text)
 
 
 def fetch_candles() -> pd.DataFrame:
@@ -33,8 +34,8 @@ def fetch_candles() -> pd.DataFrame:
     data = resp.json()
 
     if "values" not in data:
-        print(" API:", data)
-        raise RuntimeError("")
+        print("وەڵامی API:", data)
+        raise RuntimeError("نەتوانرا داتای مۆمەکان وەربگیرێت")
 
     df = pd.DataFrame(data["values"])
     df["datetime"] = pd.to_datetime(df["datetime"])
@@ -90,8 +91,8 @@ def main() -> None:
 
     if buy_signal:
         msg = (
-            f"🟢 <b> BUY (5m) - {SYMBOL}</b>\n"
-            f": <code>{curr['close']:.2f}</code>\n"
+            f"🟢 <b>سیگناڵی BUY (5m) - {SYMBOL}</b>\n"
+            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
@@ -100,8 +101,8 @@ def main() -> None:
         send_telegram(msg)
     elif sell_signal:
         msg = (
-            f"🔴 <b> SELL (5m) - {SYMBOL}</b>\n"
-            f": <code>{curr['close']:.2f}</code>\n"
+            f"🔴 <b>سیگناڵی SELL (5m) - {SYMBOL}</b>\n"
+            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
@@ -110,7 +111,7 @@ def main() -> None:
         send_telegram(msg)
     else:
         print(
-            f" | Close={curr['close']:.2f}, "
+            f"هیچ سیگناڵێک نییە | Close={curr['close']:.2f}, "
             f"EMA9={curr['ema_9']:.2f}, EMA21={curr['ema_21']:.2f}, "
             f"EMA50={curr['ema_50']:.2f}, RSI={curr['rsi_14']:.1f}"
         )
