@@ -1,56 +1,120 @@
 import os
-import pandas as pd
 import requests
+import pandas as pd
 
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
-CHAT_ID = os.getenv("CHAT_ID", "5227445877")
-API_KEY = os.getenv("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
+TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
+CHAT_ID = os.environ.get("CHAT_ID", "5227445877")
 
 SYMBOL = "XAU/USD"
 INTERVAL = "5min"
 
-def send_telegram(msg):
-    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    requests.post(url, json={"chat_id": CHAT_ID, "5227445877": msg}, timeout=15)
 
-def get_candles():
-    url = (
-        f"https://api.twelvedata.com/time_series"
-        f"?symbol={SYMBOL}&interval={INTERVAL}&outputsize=60&apikey={API_KEY}"
-    )
-    res = requests.get(url, timeout=15).json()
-    if "values" not in res:
-        print("وەڵامی API:", res)
-        return None
-    df = pd.DataFrame(res["values"])
-    df["close"] = df["close"].astype(float)
-    df = df.iloc[::-1].reset_index(drop=True)
+def send_telegram(message: str) -> None:
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": CHAT_ID,
+        "text": message,
+        "parse_mode": "HTML",
+    }
+    resp = requests.post(url, json=payload, timeout=15)
+    print("دۆخی تلیگرام:", resp.status_code, resp.text)
+
+
+def fetch_candles() -> pd.DataFrame:
+    url = "https://api.twelvedata.com/time_series"
+    params = {
+        "symbol": SYMBOL,
+        "interval": INTERVAL,
+        "outputsize": 120,
+        "apikey": TWELVE_API_KEY,
+    }
+    resp = requests.get(url, params=params, timeout=20)
+    data = resp.json()
+
+    if "values" not in data:
+        print("وەڵامی API:", data)
+        raise RuntimeError("نەتوانرا داتای مۆمەکان وەربگیرێت")
+
+    df = pd.DataFrame(data["values"])
+    df["datetime"] = pd.to_datetime(df["datetime"])
+    df = df.sort_values("datetime").reset_index(drop=True)
+
+    for col in ["open", "high", "low", "close"]:
+        df[col] = df[col].astype(float)
+
     return df
 
-df = get_candles()
-if df is not None and len(df) >= 25:
-    df["ema9"] = df["close"].ewm(span=9, adjust=False).mean()
-    df["ema21"] = df["close"].ewm(span=21, adjust=False).mean()
 
-    prev_9, prev_21 = df["ema9"].iloc[-3], df["ema21"].iloc[-3]
-    curr_9, curr_21 = df["ema9"].iloc[-2], df["ema21"].iloc[-2]
-    price = df["close"].iloc[-2]
+def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
+    df["ema_9"] = df["close"].ewm(span=9, adjust=False).mean()
+    df["ema_21"] = df["close"].ewm(span=21, adjust=False).mean()
+    df["ema_50"] = df["close"].ewm(span=50, adjust=False).mean()
 
-    if prev_9 <= prev_21 and curr_9 > curr_21:
-        send_telegram(
-            f"🟢 سیگناڵی BUY (5m)\n"
-            f"جووت: {SYMBOL}\n"
-            f"نرخ: {price}\n"
-            f"بڕۆکەر: JustMarkets"
+    delta = df["close"].diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+
+    avg_gain = gain.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+
+    rs = avg_gain / avg_loss.replace(0, pd.NA)
+    df["rsi_14"] = 100 - (100 / (1 + rs))
+    df["rsi_14"] = df["rsi_14"].fillna(50)
+
+    return df
+
+
+def main() -> None:
+    df = fetch_candles()
+    df = add_indicators(df)
+
+    # بەکارهێنانی مۆمی داخراوی کۆتایی (iloc[-1]) و مۆمی پێشتر (iloc[-2])
+    prev = df.iloc[-2]
+    curr = df.iloc[-1]
+
+    buy_cross = (prev["ema_9"] <= prev["ema_21"]) and (curr["ema_9"] > curr["ema_21"])
+    sell_cross = (prev["ema_9"] >= prev["ema_21"]) and (curr["ema_9"] < curr["ema_21"])
+
+    buy_signal = (
+        buy_cross
+        and (curr["close"] > curr["ema_50"])
+        and (50 <= curr["rsi_14"] <= 70)
+    )
+
+    sell_signal = (
+        sell_cross
+        and (curr["close"] < curr["ema_50"])
+        and (30 <= curr["rsi_14"] <= 50)
+    )
+
+    if buy_signal:
+        msg = (
+            f"🟢 <b>سیگناڵی BUY (5m) - {SYMBOL}</b>\n"
+            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
+            f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
+            f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
+            f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
+            f"کات: <code>{curr['datetime']}</code>"
         )
-        print("سیگناڵی BUY نێردرا.")
-    elif prev_9 >= prev_21 and curr_9 < curr_21:
-        send_telegram(
-            f"🔴 سیگناڵی SELL (5m)\n"
-            f"جووت: {SYMBOL}\n"
-            f"نرخ: {price}\n"
-            f"بڕۆکەر: JustMarkets"
+        send_telegram(msg)
+    elif sell_signal:
+        msg = (
+            f"🔴 <b>سیگناڵی SELL (5m) - {SYMBOL}</b>\n"
+            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
+            f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
+            f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
+            f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
+            f"کات: <code>{curr['datetime']}</code>"
         )
-        print("سیگناڵی SELL نێردرا.")
+        send_telegram(msg)
     else:
-        print("هیچ یەکتربڕینێکی نوێ لە تایم فرێمی 5min نییە.")
+        print(
+            f"هیچ سیگناڵێک نییە | Close={curr['close']:.2f}, "
+            f"EMA9={curr['ema_9']:.2f}, EMA21={curr['ema_21']:.2f}, "
+            f"EMA50={curr['ema_50']:.2f}, RSI={curr['rsi_14']:.1f}"
+        )
+
+
+if __name__ == "__main__":
+    main()
