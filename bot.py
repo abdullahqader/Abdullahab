@@ -11,7 +11,7 @@ INTERVAL = "5min"
 
 def send_telegram(msg):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    requests.post(url, json={"chat_id": CHAT_ID, "text": msg}, timeout=15)
+    requests.post(url, json={"chat_id": CHAT_ID, "5227445877": msg}, timeout=15)
 
 def get_candles():
     url = (
