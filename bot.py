@@ -18,7 +18,7 @@ def send_telegram(message: str) -> None:
         "parse_mode": "HTML",
     }
     resp = requests.post(url, json=payload, timeout=15)
-    print("دۆخی تلیگرام:", resp.status_code, resp.text)
+    print(":", resp.status_code, resp.text)
 
 
 def fetch_candles() -> pd.DataFrame:
@@ -33,8 +33,8 @@ def fetch_candles() -> pd.DataFrame:
     data = resp.json()
 
     if "values" not in data:
-        print("وەڵامی API:", data)
-        raise RuntimeError("نەتوانرا داتای مۆمەکان وەربگیرێت")
+        print(" API:", data)
+        raise RuntimeError("")
 
     df = pd.DataFrame(data["values"])
     df["datetime"] = pd.to_datetime(df["datetime"])
@@ -90,7 +90,7 @@ def main() -> None:
 
     if buy_signal:
         msg = (
-            f"🟢 <b>سیگناڵی BUY (5m) - {SYMBOL}</b>\n"
+            f"🟢 <b> BUY (5m) - {SYMBOL}</b>\n"
             f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
@@ -100,7 +100,7 @@ def main() -> None:
         send_telegram(msg)
     elif sell_signal:
         msg = (
-            f"🔴 <b>سیگناڵی SELL (5m) - {SYMBOL}</b>\n"
+            f"🔴 <b> SELL (5m) - {SYMBOL}</b>\n"
             f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
@@ -110,7 +110,7 @@ def main() -> None:
         send_telegram(msg)
     else:
         print(
-            f"هیچ سیگناڵێک نییە | Close={curr['close']:.2f}, "
+            f" | Close={curr['close']:.2f}, "
             f"EMA9={curr['ema_9']:.2f}, EMA21={curr['ema_21']:.2f}, "
             f"EMA50={curr['ema_50']:.2f}, RSI={curr['rsi_14']:.1f}"
         )
