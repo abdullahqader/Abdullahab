@@ -12,7 +12,7 @@ INTERVAL = "5min"
 
 
 def send_telegram(message: str) -> None:
-    url = f"https://api.telegram.org/bot{9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0}/sendMessage"
+    url = f"https://api.telegram.org/bot{9230317554}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
         "text": message,
