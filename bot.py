@@ -4,7 +4,7 @@ import requests
 import pandas as pd
 
 TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
 CHAT_ID = os.environ.get("CHAT_ID", "5227445877")
 
 SYMBOL = "XAU/USD"
@@ -12,7 +12,7 @@ INTERVAL = "5min"
 
 
 def send_telegram(message: str) -> None:
-    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    url = f"https://api.telegram.org/bot{9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0}/sendMessage"
     payload = {
         "chat_id": CHAT_ID,
         "text": message,
