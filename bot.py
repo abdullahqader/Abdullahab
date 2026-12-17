@@ -91,7 +91,7 @@ def main() -> None:
     if buy_signal:
         msg = (
             f"🟢 <b> BUY (5m) - {SYMBOL}</b>\n"
-            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
+            f": <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
@@ -101,7 +101,7 @@ def main() -> None:
     elif sell_signal:
         msg = (
             f"🔴 <b> SELL (5m) - {SYMBOL}</b>\n"
-            f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
+            f": <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
