@@ -3,9 +3,9 @@ import os
 import requests
 import pandas as pd
 
-TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
-CHAT_ID = os.environ.get("CHAT_ID", "5227445877")
+TWELVE_API_KEY = os.environ.get("462b3769b87b47e49419df51b07cf367", "462b3769b87b47e49419df51b07cf367")
+TELEGRAM_TOKEN = os.environ.get("9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
+CHAT_ID = os.environ.get("5227445877", "5227445877")
 
 SYMBOL = "XAU/USD"
 INTERVAL = "5min"
