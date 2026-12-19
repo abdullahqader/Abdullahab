@@ -1,14 +1,52 @@
-
+import json
 import os
-import requests
+from datetime import datetime, timezone
 import pandas as pd
+import requests
 
-TWELVE_API_KEY = os.environ.get("TWELV_API_KEY", "462b3769b87b47e49419df51b07cf367")
+TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "462b3769b87b47e49419df51b07cf367")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "9230317554:AAF4l6HNuXQ79jezTyKHJghy0J6PDFK0ux0")
 CHAT_ID = os.environ.get("CHAT_ID", "5227445877")
 
 SYMBOL = "XAU/USD"
 INTERVAL = "5min"
+STATE_FILE = "last_signal.json"
+
+# کەمترین جووڵەی نرخ بۆ زێڕ لە نێوان دوو مۆمدا (بۆ ڕێگری لە نرخی چەسپاو)
+MIN_PRICE_MOVE = 0.25
+
+
+def is_market_open_utc() -> bool:
+    """پشکنینی سەرەتایی کراوەیی بازاڕی فۆرێکس/زێڕ (دووشەممە تا هەینی)."""
+    now = datetime.now(timezone.utc)
+    weekday = now.weekday()  # 0=Mon ... 4=Fri, 5=Sat, 6=Sun
+
+    if weekday in (5, 6):
+        return False
+    return True
+
+
+def load_last_signal() -> dict:
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+
+def save_last_signal(signal_type: str, candle_time: str) -> None:
+    try:
+        with open(STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(
+                {"type": signal_type, "candle_time": candle_time},
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
+    except Exception as e:
+        print("تێبینی: نەتوانرا فایلی دۆخ پاشەکەوت بکرێت:", e)
 
 
 def send_telegram(message: str) -> None:
@@ -67,12 +105,23 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    if not is_market_open_utc():
+        print("بازاڕ داخراوە (کۆتایی هەفتە). هیچ سیگناڵێک نانێردرێت.")
+        return
+
     df = fetch_candles()
     df = add_indicators(df)
 
-    # بەکارهێنانی مۆمی داخراوی کۆتایی (iloc[-1]) و مۆمی پێشتر (iloc[-2])
-    prev = df.iloc[-2]
-    curr = df.iloc[-1]
+    # بەکارهێنانی دوو مۆمی جێگیرتر بۆ کەمکردنەوەی دەنگی مۆمی کراوە
+    prev = df.iloc[-3]
+    curr = df.iloc[-2]
+
+    price_move = abs(curr["close"] - prev["close"])
+    if price_move < MIN_PRICE_MOVE:
+        print(
+            f"جووڵەی نرخ زۆر کەمە ({price_move:.2f} < {MIN_PRICE_MOVE}). سیگناڵ ڕاگیرا."
+        )
+        return
 
     buy_cross = (prev["ema_9"] <= prev["ema_21"]) and (curr["ema_9"] > curr["ema_21"])
     sell_cross = (prev["ema_9"] >= prev["ema_21"]) and (curr["ema_9"] < curr["ema_21"])
@@ -89,26 +138,41 @@ def main() -> None:
         and (30 <= curr["rsi_14"] <= 50)
     )
 
+    candle_time = str(curr["datetime"])
+    last = load_last_signal()
+
     if buy_signal:
+        if last.get("type") == "BUY" and last.get("candle_time") == candle_time:
+            print("ئەم سیگناڵەی BUY پێشتر نێردراوە.")
+            return
+
         msg = (
             f"🟢 <b>سیگناڵی BUY (5m) - {SYMBOL}</b>\n"
             f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
-            f"کات: <code>{curr['datetime']}</code>"
+            f"کات: <code>{candle_time}</code>"
         )
         send_telegram(msg)
+        save_last_signal("BUY", candle_time)
+
     elif sell_signal:
+        if last.get("type") == "SELL" and last.get("candle_time") == candle_time:
+            print("ئەم سیگناڵەی SELL پێشتر نێردراوە.")
+            return
+
         msg = (
             f"🔴 <b>سیگناڵی SELL (5m) - {SYMBOL}</b>\n"
             f"نرخی داخستن: <code>{curr['close']:.2f}</code>\n"
             f"EMA 9 / 21: <code>{curr['ema_9']:.2f}</code> / <code>{curr['ema_21']:.2f}</code>\n"
             f"EMA 50: <code>{curr['ema_50']:.2f}</code>\n"
             f"RSI (14): <code>{curr['rsi_14']:.1f}</code>\n"
-            f"کات: <code>{curr['datetime']}</code>"
+            f"کات: <code>{candle_time}</code>"
         )
         send_telegram(msg)
+        save_last_signal("SELL", candle_time)
+
     else:
         print(
             f"هیچ سیگناڵێک نییە | Close={curr['close']:.2f}, "
